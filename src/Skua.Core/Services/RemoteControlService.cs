@@ -1671,7 +1671,14 @@ string url = $"http://127.0.0.1:{targetPort}{path}{(string.IsNullOrEmpty(query) 
 using var req = new HttpRequestMessage(new HttpMethod(method), url);
 if ((method == "POST" || method == "PUT") && body != null)
 {
-req.Content = new StringContent(body, Encoding.UTF8, "application/json");
+headers.TryGetValue("Content-Type", out string? incomingContentType);
+bool isJson = !string.IsNullOrWhiteSpace(incomingContentType) &&
+    (incomingContentType.Contains("application/json", StringComparison.OrdinalIgnoreCase) ||
+     incomingContentType.Contains("+json", StringComparison.OrdinalIgnoreCase));
+
+string safeBody = isJson ? body : WebUtility.HtmlEncode(body);
+string contentType = isJson ? "application/json" : "text/plain";
+req.Content = new StringContent(safeBody, Encoding.UTF8, contentType);
 }
 foreach (var h in headers)
 {
